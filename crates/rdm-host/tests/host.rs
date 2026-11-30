@@ -279,7 +279,9 @@ fn installer_writes_and_removes_manifests_and_registry_keys() {
     installer.set_registry_base(base.clone());
     let registered = |vendor: &str| {
         RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey(format!(r"{base}\{vendor}\NativeMessagingHosts\dev.rdm.host"))
+            .open_subkey(format!(
+                r"{base}\{vendor}\NativeMessagingHosts\dev.rdm.host"
+            ))
             .ok()
             .map(|key| PathBuf::from(key.get_value::<String, _>("").unwrap()))
     };
