@@ -8,6 +8,11 @@
   or a browser that was not running, left nothing but an address to copy and
   paste by hand.
 
+### Fixes
+- On Windows, the extension in Brave reported "rdm not found" unless Chrome
+  had been set up too. Setting up Brave now also writes the registry key it
+  reads. Run the browser setup again after updating.
+
 ## v0.4.4 (2026-10-29)
 
 ### Fixes

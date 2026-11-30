@@ -8,7 +8,7 @@
 //! | Chrome | `~/Library/Application Support/Google/Chrome/NativeMessagingHosts` | `~/.config/google-chrome/NativeMessagingHosts` | `HKCU\Software\Google\Chrome\NativeMessagingHosts` |
 //! | Chromium | `…/Chromium/NativeMessagingHosts` | `~/.config/chromium/NativeMessagingHosts` | `HKCU\Software\Chromium\NativeMessagingHosts` |
 //! | Edge | `…/Microsoft Edge/NativeMessagingHosts` | `~/.config/microsoft-edge/NativeMessagingHosts` | `HKCU\Software\Microsoft\Edge\NativeMessagingHosts` |
-//! | Brave | `…/BraveSoftware/Brave-Browser/NativeMessagingHosts` | `~/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts` | `HKCU\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts` |
+//! | Brave | `…/BraveSoftware/Brave-Browser/NativeMessagingHosts` | `~/.config/BraveSoftware/Brave-Browser/NativeMessagingHosts` | `HKCU\Software\BraveSoftware\Brave-Browser\NativeMessagingHosts` and Chrome's key |
 //! | Firefox | `~/Library/Application Support/Mozilla/NativeMessagingHosts` | `~/.mozilla/native-messaging-hosts` | `HKCU\Software\Mozilla\NativeMessagingHosts` |
 //!
 //! On Windows the manifest file lives under `%LOCALAPPDATA%\rdm` and a
@@ -287,7 +287,21 @@ impl Installer {
         for key in self.registry_keys(browser) {
             use winreg::RegKey;
             use winreg::enums::HKEY_CURRENT_USER;
-            match RegKey::predef(HKEY_CURRENT_USER).delete_subkey(&key) {
+            let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+            // Chrome and Brave share a key: hand it to the one still registered.
+            let heir = Browser::ALL.into_iter().find(|&other| {
+                other != browser
+                    && self.registry_keys(other).contains(&key)
+                    && registered_host(&self.manifest_path(other)).is_some()
+            });
+            let result = match heir {
+                Some(other) => hkcu.create_subkey(&key).and_then(|(k, _)| {
+                    let manifest = self.manifest_path(other);
+                    k.set_value("", &manifest.to_string_lossy().into_owned())
+                }),
+                None => hkcu.delete_subkey(&key),
+            };
+            match result {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(io(&PathBuf::from(format!(r"HKCU\{key}")))(e)),
@@ -322,7 +336,8 @@ impl Installer {
             Browser::Chrome => vec![sub(r"Google\Chrome")],
             Browser::Chromium => vec![sub("Chromium")],
             Browser::Edge => vec![sub(r"Microsoft\Edge")],
-            Browser::Brave => vec![sub(r"BraveSoftware\Brave-Browser")],
+            // Brave on Windows finds the host under Chrome's key.
+            Browser::Brave => vec![sub(r"BraveSoftware\Brave-Browser"), sub(r"Google\Chrome")],
             Browser::Firefox => vec![sub("Mozilla")],
         }
     }

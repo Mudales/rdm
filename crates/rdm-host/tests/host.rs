@@ -277,6 +277,14 @@ fn installer_writes_and_removes_manifests_and_registry_keys() {
     let mut installer =
         Installer::with_home(home.path().into(), PathBuf::from(r"C:\rdm\rdm-host.exe"));
     installer.set_registry_base(base.clone());
+    let registered = |vendor: &str| {
+        RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey(format!(
+                r"{base}\{vendor}\NativeMessagingHosts\dev.rdm.host"
+            ))
+            .ok()
+            .map(|key| PathBuf::from(key.get_value::<String, _>("").unwrap()))
+    };
 
     for b in Browser::ALL {
         let path = installer.install(b).unwrap();
@@ -290,17 +298,30 @@ fn installer_writes_and_removes_manifests_and_registry_keys() {
             Browser::Brave => r"BraveSoftware\Brave-Browser",
             Browser::Firefox => "Mozilla",
         };
-        let key = RegKey::predef(HKEY_CURRENT_USER)
-            .open_subkey(format!(
-                r"{base}\{vendor}\NativeMessagingHosts\dev.rdm.host"
-            ))
-            .unwrap();
-        let value: String = key.get_value("").unwrap();
-        assert_eq!(PathBuf::from(value), installer.manifest_path(b));
+        // Brave also writes Chrome's key, and is installed after Chrome.
+        let owner = if b == Browser::Chrome {
+            Browser::Brave
+        } else {
+            b
+        };
+        assert_eq!(registered(vendor), Some(installer.manifest_path(owner)));
     }
+    // The shared key survives removing either of the two.
+    installer.uninstall(Browser::Brave).unwrap();
+    assert_eq!(
+        registered(r"Google\Chrome"),
+        Some(installer.manifest_path(Browser::Chrome))
+    );
+    installer.install(Browser::Brave).unwrap();
+    installer.uninstall(Browser::Chrome).unwrap();
+    assert_eq!(
+        registered(r"Google\Chrome"),
+        Some(installer.manifest_path(Browser::Brave))
+    );
     for b in Browser::ALL {
         installer.uninstall(b).unwrap();
     }
+    assert_eq!(registered(r"Google\Chrome"), None);
     assert!(
         RegKey::predef(HKEY_CURRENT_USER)
             .open_subkey(format!(r"{base}\Mozilla\NativeMessagingHosts\dev.rdm.host"))
