@@ -87,6 +87,14 @@ async fn second_server_is_refused_and_stale_socket_is_replaced() {
         "{second:?}"
     );
     drop(first);
+    // Dropping aborts the accept task, which frees a Windows pipe only once
+    // the runtime has stopped it.
+    for _ in 0..100 {
+        if Client::connect(&ep).await.is_err() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
 
     #[cfg(unix)]
     {
