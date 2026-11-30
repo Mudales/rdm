@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.5 (2026-11-30)
 
 ### Improvements
 - The extension setup assistant gained an **Open extensions page** button.
