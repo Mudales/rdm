@@ -192,7 +192,9 @@ fn listen(endpoint: &Endpoint) -> Result<interprocess::local_socket::tokio::List
             std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
         }
         // Nothing answered on connect, so any existing file is stale.
-        options.try_overwrite(true)
+        // `Drop` removes the file itself: the listener would only do so once
+        // the aborted task ends, by then possibly a new server's socket.
+        options.try_overwrite(true).reclaim_name(false)
     };
     // The private directory is the real access control. Linux also honors
     // the socket's own mode; macOS cannot set it (fchmod on a socket fails).
