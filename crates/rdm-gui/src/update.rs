@@ -138,6 +138,14 @@ pub async fn install_update(
     update
         .install(bytes)
         .map_err(|e| format!("could not install the update: {e}"))?;
+    // The new bundle is unsigned for Gatekeeper's purposes; its updater
+    // signature was verified above.
+    if let Some(bundle) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| rdm_host::app_bundle(&exe).map(|b| b.to_owned()))
+    {
+        rdm_media::clear_quarantine(&bundle);
+    }
     app.restart();
 }
 

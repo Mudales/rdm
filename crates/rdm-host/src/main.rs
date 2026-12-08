@@ -121,7 +121,16 @@ async fn relay(request: &Request) -> Response {
 async fn launch_and_connect(endpoint: &Endpoint) -> Result<Client> {
     let app = app_path()?;
     tracing::info!("starting {}", app.display());
-    let mut cmd = std::process::Command::new(&app);
+    // On macOS let LaunchServices start the bundle: as our child, the app
+    // would inherit the browser's quarantine flag onto every file it writes.
+    let mut cmd = match rdm_host::app_bundle(&app).filter(|_| cfg!(target_os = "macos")) {
+        Some(bundle) => {
+            let mut open = std::process::Command::new("/usr/bin/open");
+            open.arg(bundle);
+            open
+        }
+        None => std::process::Command::new(&app),
+    };
     // Never let the app inherit the browser's pipes.
     cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
