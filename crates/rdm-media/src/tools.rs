@@ -244,6 +244,7 @@ fn unpack_replacing(zip_path: &Path, target: &Path) -> Result<()> {
                 .map_err(Error::io(&out))?;
         }
     }
+    crate::clear_quarantine(&staging);
     let old = target.with_extension("old");
     if old.exists() {
         std::fs::remove_dir_all(&old).map_err(Error::io(&old))?;

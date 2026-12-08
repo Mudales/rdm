@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- macOS: after an update, or after installing yt-dlp, macOS could refuse to
+  run them as possible malware when the browser extension had started rdm.
+  rdm inherited the browser's quarantine flag; it is now started on its own,
+  and clears the flag from the tools and updates it has verified.
+
 ## v0.4.5 (2026-11-30)
 
 ### Improvements

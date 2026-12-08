@@ -17,3 +17,24 @@ pub const FIREFOX_EXTENSION_ID: &str = "rdm@rdm.dev";
 
 /// Overrides the app executable the host launches (tests, development).
 pub const APP_ENV: &str = "RDM_APP";
+
+/// The macOS `.app` bundle that holds `exe` (`X.app/Contents/MacOS/exe`).
+pub fn app_bundle(exe: &std::path::Path) -> Option<&std::path::Path> {
+    let bundle = exe.parent()?.parent()?.parent()?;
+    (bundle.extension()? == "app" && exe.starts_with(bundle.join("Contents/MacOS")))
+        .then_some(bundle)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::app_bundle;
+    use std::path::Path;
+
+    #[test]
+    fn finds_the_bundle_only_for_a_bundled_program() {
+        let exe = Path::new("/Applications/rdm.app/Contents/MacOS/rdm-gui");
+        assert_eq!(app_bundle(exe), Some(Path::new("/Applications/rdm.app")));
+        assert_eq!(app_bundle(Path::new("/src/target/debug/rdm-gui")), None);
+        assert_eq!(app_bundle(Path::new("/x.app/rdm-gui")), None);
+    }
+}
