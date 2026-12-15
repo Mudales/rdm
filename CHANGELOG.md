@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.6 (2026-12-15)
 
 ### Improvements
 - Keyboard shortcuts: Ctrl/Cmd+, opens Settings and Ctrl/Cmd+F jumps to
@@ -13,6 +13,9 @@
   run them as possible malware when the browser extension had started rdm.
   rdm inherited the browser's quarantine flag; it is now started on its own,
   and clears the flag from the tools and updates it has verified.
+  On a Mac that blocked the update to this version, install it with
+  `curl -fsSL https://raw.githubusercontent.com/Mudales/rdm/main/scripts/install.sh | sh`;
+  updates from this version on are not affected.
 
 ## v0.4.5 (2026-11-30)
 
