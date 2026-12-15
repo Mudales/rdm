@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### Improvements
+- Keyboard shortcuts: Ctrl/Cmd+, opens Settings and Ctrl/Cmd+F jumps to
+  the search box. Shortcuts also work on non-Latin keyboard layouts.
+
 ### Fixes
+- A restarted rdm could lose its connection point, leaving the browser
+  extension unable to reach it.
 - macOS: after an update, or after installing yt-dlp, macOS could refuse to
   run them as possible malware when the browser extension had started rdm.
   rdm inherited the browser's quarantine flag; it is now started on its own,
