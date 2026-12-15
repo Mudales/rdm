@@ -561,15 +561,27 @@ $('#table-wrap').addEventListener('click', (e) => {
 });
 
 const isMod = (e) => e.metaKey || e.ctrlKey;
+// On a non-Latin layout (Hebrew, …) e.key is not the letter on the shortcut,
+// so go by the physical key there.
+const shortcutKey = (e) =>
+  (e.key.charCodeAt(0) < 128 ? e.key : e.code.replace('Key', '').replace('Comma', ',')).toLowerCase();
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
   const typing = e.target.matches('input, textarea, select');
-  if (isMod(e) && e.key.toLowerCase() === 'n') {
+  const key = shortcutKey(e);
+  if (isMod(e) && key === 'n') {
     e.preventDefault();
     openAdd();
+  } else if (isMod(e) && key === ',') {
+    e.preventDefault();
+    hideContext();
+    openSettings();
+  } else if (isMod(e) && key === 'f') {
+    e.preventDefault();
+    $('#search').select();
   } else if (typing) {
     return;
-  } else if (isMod(e) && e.key.toLowerCase() === 'a') {
+  } else if (isMod(e) && key === 'a') {
     e.preventDefault();
     state.selected = new Set(visibleRecords().map((r) => r.id));
     scheduleRender();
