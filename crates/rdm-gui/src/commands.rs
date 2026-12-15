@@ -74,6 +74,19 @@ pub fn start_download(manager: Mgr<'_>, id: Id) -> CmdResult<()> {
     manager.start(id).map_err(msg)
 }
 
+/// Waits for a fresh link to a download whose link expired, and opens the
+/// page it came from so the user can start the download again there.
+#[tauri::command]
+pub fn refresh_link(app: AppHandle, manager: Mgr<'_>, id: Id) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    if let Some(page) = manager.await_refresh(id).map_err(msg)?
+        && page.starts_with("http")
+    {
+        app.opener().open_url(page, None::<&str>).map_err(msg)?;
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub fn stop_download(manager: Mgr<'_>, id: Id) -> CmdResult<()> {
     manager.stop(id).map_err(msg)

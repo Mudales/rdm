@@ -222,6 +222,8 @@ pub enum ManagerEvent {
     Added(DownloadRecord),
     Updated(DownloadRecord),
     Removed(Id),
+    /// A download just completed or failed (sent once, unlike `Updated`).
+    Finished(DownloadRecord),
     /// Batched every half second while anything is downloading.
     Progress(Vec<LiveProgress>),
     Settings(Box<Settings>),

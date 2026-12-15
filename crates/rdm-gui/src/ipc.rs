@@ -28,6 +28,13 @@ pub async fn start(app: AppHandle, manager: Arc<Manager>) -> rdm_ipc::Result<Ser
 }
 
 async fn handle(app: &AppHandle, manager: &Arc<Manager>, request: Request) -> Response {
+    // A download waiting for a new link takes it instead of adding a copy.
+    if let Request::Add { items, .. } = &request
+        && let [item] = items.as_slice()
+        && let Ok(Some(id)) = manager.apply_refresh(&to_new_download(item.clone(), StartMode::Now))
+    {
+        return Response::Added { ids: vec![id] };
+    }
     match request {
         Request::Ping => Response::Pong {
             version: env!("CARGO_PKG_VERSION").into(),

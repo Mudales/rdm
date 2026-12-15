@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+- rdm shows a system notification when a download finishes or fails, while
+  its window is not in front. Downloads that end together (a queue
+  draining) share one notification. Turn it off under Settings → General.
+- A download that failed because its link expired (typically HTTP 403)
+  can get a new one: right-click it, choose **Get a new link…**, and start
+  the download again on the page that opened. rdm gives the same file's new
+  link to the failed download and resumes it where it stopped, instead of
+  adding a copy.
+
 ## v0.4.6 (2026-12-15)
 
 ### Improvements

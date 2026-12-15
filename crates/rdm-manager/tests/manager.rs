@@ -782,3 +782,46 @@ async fn sites_can_be_excluded_and_restored() {
     assert!(s.is_download_url("https://dl.example.com/a.zip"));
     assert!(m.set_site_capture("  ", false).is_err());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_expired_link_is_replaced_by_the_next_capture_of_the_file() {
+    let server = mock(MIB, |c| c.faults.error = Some(ErrorFault::always(403))).await;
+    let dir = tempfile::tempdir().unwrap();
+    let m = open(dir.path()).await;
+    let mut events = m.subscribe();
+
+    let mut n = new(&server.url());
+    n.file_name = Some("x.bin".into());
+    n.referer = Some("https://example.com/page".into());
+    let r = m.add(n).await.unwrap();
+    let failed = completed(&m, r.id).await;
+    assert_eq!(failed.status, Status::Failed);
+    let mut finished = 0;
+    while let Ok(e) = events.try_recv() {
+        finished += usize::from(matches!(e, ManagerEvent::Finished(_)));
+    }
+    assert_eq!(finished, 1, "one Finished event per failure");
+
+    // Nothing is waiting yet: a capture is an ordinary new download.
+    let mut again = new(&format!("{}?token=2", server.url()));
+    again.file_name = Some("x.bin".into());
+    assert_eq!(m.apply_refresh(&again).unwrap(), None);
+
+    server.update(|c| c.faults = Default::default());
+    let page = m.await_refresh(r.id).unwrap();
+    assert_eq!(page.as_deref(), Some("https://example.com/page"));
+
+    // A different file does not take the new link...
+    let mut other = new(&format!("{}?token=2", server.url()));
+    other.file_name = Some("y.bin".into());
+    assert_eq!(m.apply_refresh(&other).unwrap(), None);
+    // ...the same file does, and resumes.
+    assert_eq!(m.apply_refresh(&again).unwrap(), Some(r.id));
+    let done = completed(&m, r.id).await;
+    assert_file(&done, 0, MIB);
+    assert!(done.url.ends_with("?token=2"), "{done:?}");
+    // The wait ends once used.
+    assert_eq!(m.apply_refresh(&again).unwrap(), None);
+    // Finished downloads cannot be refreshed.
+    assert!(matches!(m.await_refresh(r.id), Err(Error::NotRefreshable)));
+}

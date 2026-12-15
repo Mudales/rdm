@@ -11,6 +11,7 @@ mod clipboard;
 mod commands;
 mod extension;
 mod ipc;
+mod notify;
 mod tray;
 mod update;
 
@@ -80,8 +81,10 @@ fn run() -> anyhow::Result<()> {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PendingAdds::default())
+        .manage(notify::Pending::default())
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -158,6 +161,7 @@ fn run() -> anyhow::Result<()> {
             commands::reveal_extension_folder,
             commands::open_extensions_page,
             commands::set_setup_dismissed,
+            commands::refresh_link,
             update::app_info,
             update::check_update,
             update::install_update,
@@ -205,6 +209,7 @@ fn forward_events(app: AppHandle, manager: &Manager) {
                 Ok(event) => {
                     let _ = app.emit(EVENT, &event);
                     match &event {
+                        ManagerEvent::Finished(record) => notify::push(&app, record.clone()),
                         // "Quit when done": exit (progress is saved on Exit).
                         ManagerEvent::QueueFinished {
                             when_done: WhenDone::Quit,
