@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.4.7 (2026-12-15)
 
 ### Improvements
 - rdm shows a system notification when a download finishes or fails, while
