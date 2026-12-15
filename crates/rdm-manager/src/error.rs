@@ -27,6 +27,9 @@ pub enum Error {
     #[error("queue {0} not found")]
     QueueNotFound(u32),
 
+    #[error("only unfinished file downloads can get a new link")]
+    NotRefreshable,
+
     #[error("invalid settings: {0}")]
     InvalidSettings(String),
 

@@ -17,6 +17,7 @@ let settings = {
   globalSpeedLimit: null,
   proxy: { mode: 'system' },
   closeToTray: true,
+  notifications: true,
   clipboardMonitoring: true,
   antivirus: null,
   categories: [
@@ -287,6 +288,7 @@ const commands = {
     return { ...records.get(r.id) };
   },
   start_download: ({ id }) => setStatus(id, 'downloading'),
+  refresh_link: () => event('notice', { id: null, message: 'Waiting for a new link: start that download again in the browser.' }),
   stop_download: ({ id }) => setStatus(id, 'stopped'),
   enqueue_download: ({ id }) => setStatus(id, 'queued'),
   remove_download: ({ id }) => {

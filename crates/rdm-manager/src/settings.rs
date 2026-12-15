@@ -29,6 +29,8 @@ pub struct Settings {
     /// Offer to download http(s) links to known file types that are copied
     /// to the clipboard.
     pub clipboard_monitoring: bool,
+    /// Show a system notification when a download finishes or fails.
+    pub notifications: bool,
     pub categories: Vec<Category>,
     pub queues: Vec<Queue>,
     /// Command run on every finished download, e.g.
@@ -179,6 +181,7 @@ impl Settings {
             proxy: ProxySetting::System,
             close_to_tray: true,
             clipboard_monitoring: true,
+            notifications: true,
             categories,
             queues: vec![Queue {
                 id: MAIN_QUEUE,

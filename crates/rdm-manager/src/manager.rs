@@ -89,7 +89,13 @@ struct State {
     last_schedule_check: jiff::Zoned,
     /// File types the browser downloaded without rdm, most recent first.
     skipped: Vec<SkippedType>,
+    /// A download whose link expired, and until when (unix seconds) the
+    /// next captured download of the same file replaces its link.
+    awaiting_refresh: Option<(Id, i64)>,
 }
+
+/// How long rdm waits for the user to start the download again.
+const REFRESH_WAIT_SECS: i64 = 10 * 60;
 
 /// Settings-table key of the skipped file types.
 const SKIPPED_KEY: &str = "capture_skipped";
@@ -274,6 +280,7 @@ impl Manager {
                 busy_queues: HashSet::new(),
                 last_schedule_check: jiff::Zoned::now(),
                 skipped,
+                awaiting_refresh: None,
             }),
             site_cache: Mutex::new(Vec::new()),
         });
@@ -843,6 +850,70 @@ impl Manager {
         Ok(record)
     }
 
+    /// Waits for a fresh link to this download (its old one expired): the
+    /// next download of a file with the same name that the browser hands to
+    /// rdm replaces the link and resumes. Returns the page the download came
+    /// from, for the caller to open.
+    pub fn await_refresh(&self, id: Id) -> Result<Option<String>> {
+        let mut st = self.inner.state();
+        let r = st.records.get(&id).ok_or(Error::NotFound(id))?;
+        if r.status == Status::Completed || r.stream.is_some() {
+            return Err(Error::NotRefreshable);
+        }
+        let page = r.referer.clone();
+        let name = r.file_name.clone();
+        st.awaiting_refresh = Some((id, now() + REFRESH_WAIT_SECS));
+        drop(st);
+        self.notice(format!(
+            "Waiting for a new link to “{name}”: start that download again in the browser."
+        ));
+        Ok(page)
+    }
+
+    /// If a download is waiting for a fresh link and `new` is the same file,
+    /// gives it `new`'s link and resumes it. Returns its id.
+    // shortcut: matches by file name only, so an unrelated file with the
+    // same name captured within the wait is taken for it.
+    pub fn apply_refresh(&self, new: &NewDownload) -> Result<Option<Id>> {
+        let mut guard = self.inner.state();
+        let st = &mut *guard;
+        let Some((id, until)) = st.awaiting_refresh else {
+            return Ok(None);
+        };
+        if until < now() || !st.records.contains_key(&id) {
+            st.awaiting_refresh = None;
+            return Ok(None);
+        }
+        let name = new
+            .file_name
+            .as_deref()
+            .map(rdm_core::sanitize_filename)
+            .or_else(|| transfer::name_from_url(&new.url));
+        let r = st.records.get_mut(&id).ok_or(Error::NotFound(id))?;
+        if name.is_none_or(|n| !n.eq_ignore_ascii_case(&r.file_name)) {
+            return Ok(None);
+        }
+        Request::new(&new.url)?; // validate before storing
+        r.url = new.url.clone();
+        if new.referer.is_some() {
+            r.referer = new.referer.clone();
+        }
+        if new.user_agent.is_some() {
+            r.user_agent = new.user_agent.clone();
+        }
+        r.error = None;
+        self.inner.save(r);
+        let record = r.clone();
+        match new.cookies.clone().filter(|c| !c.trim().is_empty()) {
+            Some(c) => st.cookies.insert(id, c),
+            None => st.cookies.remove(&id),
+        };
+        st.awaiting_refresh = None;
+        self.inner.emit(ManagerEvent::Updated(record));
+        self.inner.start_locked(st, id)?;
+        Ok(Some(id))
+    }
+
     /// Starts (or resumes, or retries) a download now, regardless of its
     /// queue's limit. Completed downloads are left alone.
     pub fn start(&self, id: Id) -> Result<()> {
@@ -1400,6 +1471,9 @@ impl Inner {
             }
             self.save(r);
             updated = Some(r.clone());
+            if matches!(r.status, Status::Completed | Status::Failed) {
+                self.emit(ManagerEvent::Finished(r.clone()));
+            }
         }
 
         let verify = updated

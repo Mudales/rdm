@@ -626,6 +626,7 @@ $('#rows').addEventListener('contextmenu', (e) => {
     ),
     h('hr'),
     entry('Copy URL', !!one, () => copyText(one.url)),
+    entry('Get a new link…', one?.status === 'failed' && !one.stream, () => call('refresh_link', { id: one.id })),
     entry(sel.length > 1 ? `Remove ${sel.length} downloads…` : 'Remove…', true, openRemove),
   );
   menu.hidden = false;
@@ -1729,6 +1730,7 @@ function openSettings(tab = 'general') {
   draft = structuredClone(state.settings);
   $('#set-dir').value = draft.defaultDirectory;
   $('#set-tray').checked = draft.closeToTray;
+  $('#set-notify').checked = draft.notifications;
   $('#set-av').value = draft.antivirus ?? '';
   $('#set-clipboard').checked = draft.clipboardMonitoring;
   refreshFfmpeg();
@@ -1922,6 +1924,7 @@ $('#form-settings').addEventListener('submit', async (e) => {
     ...draft,
     defaultDirectory: $('#set-dir').value.trim(),
     closeToTray: $('#set-tray').checked,
+    notifications: $('#set-notify').checked,
     antivirus: $('#set-av').value.trim() || null,
     clipboardMonitoring: $('#set-clipboard').checked,
     connections: Number($('#set-conns').value),

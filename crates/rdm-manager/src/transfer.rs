@@ -173,7 +173,7 @@ pub(crate) fn parse_import(
     (items, invalid)
 }
 
-fn name_from_url(url: &str) -> Option<String> {
+pub(crate) fn name_from_url(url: &str) -> Option<String> {
     let u = rdm_core::Url::parse(url).ok()?;
     let last = u.path_segments()?.next_back()?.to_owned();
     if last.is_empty() || rdm_media::looks_like_stream(url, None) {
