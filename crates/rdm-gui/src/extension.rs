@@ -263,7 +263,8 @@ pub fn open_in_browser(browser: Browser, url: &str) -> std::io::Result<()> {
                 format!("{} was not found", browser.name()),
             )
         })?;
-    let mut cmd = std::process::Command::new(&exe);
+    // Not started with the AppImage's libraries and Python in its environment.
+    let mut cmd = rdm_media::background_std_command(&exe);
     cmd.arg(url)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

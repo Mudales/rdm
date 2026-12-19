@@ -3,6 +3,11 @@
 ## Unreleased
 
 ### Fixes
+- Linux (AppImage): videos on web pages failed with `<no Python frame>`
+  whenever yt-dlp was the system's own, because the AppImage's private
+  Python settings leaked into it ("Failed to import encodings module").
+  yt-dlp, ffmpeg, Deno, the antivirus hook and the browser rdm opens no
+  longer inherit them.
 - When yt-dlp itself crashes, rdm now says so ("yt-dlp crashed (Segmentation
   fault)…") instead of showing the last line of Python's crash report,
   `<no Python frame>`.
