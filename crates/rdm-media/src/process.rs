@@ -103,23 +103,22 @@ mod env_tests {
     #[test]
     fn appimage_folders_are_removed_from_the_environment() {
         let appdir = Path::new("/tmp/.mount_rdm.X");
+        // The list separator differs by platform, so build the lists with it.
+        let list = |parts: &[&str]| std::env::join_paths(parts).unwrap();
         let env = |name: &str| -> Option<OsString> {
-            Some(
-                match name {
-                    "PYTHONHOME" => "/tmp/.mount_rdm.X/usr/",
-                    "PYTHONPATH" => "/tmp/.mount_rdm.X/usr/share/pyshared/",
-                    "LD_LIBRARY_PATH" => "/tmp/.mount_rdm.X/usr/lib/:/opt/lib",
-                    "PATH" => "/usr/bin:/bin",
-                    _ => return None,
-                }
-                .into(),
-            )
+            Some(match name {
+                "PYTHONHOME" => "/tmp/.mount_rdm.X/usr/".into(),
+                "PYTHONPATH" => "/tmp/.mount_rdm.X/usr/share/pyshared/".into(),
+                "LD_LIBRARY_PATH" => list(&["/tmp/.mount_rdm.X/usr/lib/", "/opt/lib"]),
+                "PATH" => list(&["/usr/bin", "/bin"]),
+                _ => return None,
+            })
         };
         let fixes = appimage_env_fixes(Some(appdir), env);
         assert_eq!(
             fixes,
             vec![
-                ("LD_LIBRARY_PATH", Some(OsString::from("/opt/lib"))),
+                ("LD_LIBRARY_PATH", Some(list(&["/opt/lib"]))),
                 ("PYTHONHOME", None),
                 ("PYTHONPATH", None),
             ],

@@ -1,18 +1,6 @@
 # Changelog
 
-## Unreleased
-
-### Fixes
-- Linux (AppImage): videos on web pages failed with `<no Python frame>`
-  whenever yt-dlp was the system's own, because the AppImage's private
-  Python settings leaked into it ("Failed to import encodings module").
-  yt-dlp, ffmpeg, Deno, the antivirus hook and the browser rdm opens no
-  longer inherit them.
-- When yt-dlp itself crashes, rdm now says so ("yt-dlp crashed (Segmentation
-  fault)…") instead of showing the last line of Python's crash report,
-  `<no Python frame>`.
-
-## v0.4.7 (2026-12-15)
+## v0.4.8 (2026-12-19)
 
 ### Improvements
 - rdm shows a system notification when a download finishes or fails, while
@@ -23,6 +11,16 @@
   the download again on the page that opened. rdm gives the same file's new
   link to the failed download and resumes it where it stopped, instead of
   adding a copy.
+
+### Fixes
+- Linux (AppImage): videos on web pages failed with `<no Python frame>`
+  whenever yt-dlp was the system's own, because the AppImage's private
+  Python settings leaked into it ("Failed to import encodings module").
+  yt-dlp, ffmpeg, Deno, the antivirus hook and the browser rdm opens no
+  longer inherit them.
+- When yt-dlp itself crashes, rdm now says so ("yt-dlp crashed (Segmentation
+  fault)…") instead of showing the last line of Python's crash report,
+  `<no Python frame>`.
 
 ## v0.4.6 (2026-12-15)
 
