@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+- When yt-dlp itself crashes, rdm now says so ("yt-dlp crashed (Segmentation
+  fault)…") instead of showing the last line of Python's crash report,
+  `<no Python frame>`.
+
 ## v0.4.7 (2026-12-15)
 
 ### Improvements
