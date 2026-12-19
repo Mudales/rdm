@@ -165,6 +165,8 @@ jobs:
       - name: Linux (.deb)
         if: runner.os == 'Linux'
         run: |
+          # The runner image's package index goes stale and apt then 404s.
+          sudo apt-get update
           scripts/install.sh --from dist
           rdm-host --version | grep -F "${TAG#v}"
           dpkg -s rdm | grep -F "Version: ${TAG#v}"
