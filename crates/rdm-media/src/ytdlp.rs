@@ -210,6 +210,16 @@ fn search_path(exe: &str) -> Option<PathBuf> {
 
 /// Turns yt-dlp's last `ERROR:` line into an error, recognizing DRM.
 fn ytdlp_error(stderr: &str) -> Error {
+    // A crashed Python prints a traceback of its own whose last line
+    // ("<no Python frame>") says nothing, so name the crash instead.
+    if !stderr.lines().any(|l| l.starts_with("ERROR:"))
+        && let Some(crash) = stderr.lines().find(|l| l.starts_with("Fatal Python error"))
+    {
+        return Error::YtDlp(format!(
+            "yt-dlp crashed ({}); its installation may be broken",
+            crash.trim_start_matches("Fatal Python error:").trim()
+        ));
+    }
     let line = stderr
         .lines()
         .rev()
@@ -1171,6 +1181,12 @@ mod tests {
             ytdlp_error("ERROR: Unsupported URL: https://example.com/"),
             Error::NoVideoFound
         ));
+        match ytdlp_error(
+            "Fatal Python error: Segmentation fault\n\nCurrent thread 0x1 (most recent call first):\n  <no Python frame>\n",
+        ) {
+            Error::YtDlp(m) => assert!(m.contains("Segmentation fault"), "{m}"),
+            other => panic!("{other:?}"),
+        }
         match ytdlp_error("ERROR: [vimeo] 1: Private video") {
             Error::YtDlp(m) => assert_eq!(m, "[vimeo] 1: Private video"),
             other => panic!("{other:?}"),
